@@ -1,0 +1,24 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    function isModelFile() {
+      return request.resource.contentType == 'model/gltf-binary'
+        || request.resource.contentType == 'model/gltf+json';
+    }
+
+    match /models/{fileName} {
+      allow read: if true;
+      allow create: if isAdmin() && isModelFile() && request.resource.size <= 25 * 1024 * 1024;
+      allow update, delete: if isAdmin();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
